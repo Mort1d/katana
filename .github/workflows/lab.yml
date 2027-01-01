@@ -1,0 +1,43 @@
+name: lab
+on:
+  push:
+    branches: ["lab/**"]
+permissions:
+  contents: read
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: test -z "$(gofmt -l pkg/engine/parser)" && go vet ./pkg/engine/parser/... && go build ./...
+      - run: |
+          go test ./pkg/engine/parser/files/ -run Sitemap -count=1 -v 2>&1 | grep -E "^ *---|^(ok|FAIL)"
+      - shell: bash -o pipefail {0}
+        run: |
+          go test ./... -count=1 2>&1 | grep -v "no test files" | tail -60
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: projectdiscovery/actions/setup/go@v1
+      - uses: projectdiscovery/actions/golangci-lint/v2@v1
+  old-code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: git checkout HEAD~2 -- pkg/engine/parser/files/sitemapxml.go && git status --short
+      - run: |
+          go test ./pkg/engine/parser/files/ -run Sitemap -count=1 -v 2>&1 | grep -E "^ *---|^(ok|FAIL)" || true
+      - run: |
+          go test ./... -count=1 2>&1 | grep -v "no test files" | tail -60 || true

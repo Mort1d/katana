@@ -1,0 +1,27 @@
+name: lab
+on:
+  push:
+    branches: ["lab/**"]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: projectdiscovery/actions/setup/go@v1
+      - env:
+          GH_ACTION: true
+        run: bash run.sh
+        working-directory: integration_tests/
+  functional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: projectdiscovery/actions/setup/go@v1
+      - run: |
+          chmod +x run.sh
+          bash run.sh ubuntu-latest
+        working-directory: cmd/functional-test
